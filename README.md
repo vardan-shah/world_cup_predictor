@@ -25,7 +25,7 @@ By analyzing the model's coefficients (weights), we can mathematically prove tha
 ## 🚀 How to Run Locally
 1. Clone the repository:
    ```bash
-   git clone [https://github.com/your-username/world_cup_predictor.git](https://github.com/vardan-shah/world_cup_predictor.git)
+   git clone https://github.com/vardan-shah/world_cup_predictor.git
 2. Create and activate a virtual environment:
     python -m venv venv
 source venv/Scripts/activate  # (On Windows use: venv\Scripts\activate)

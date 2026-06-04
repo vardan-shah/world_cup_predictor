@@ -7,19 +7,19 @@ def load_modern_international_data():
     
     # 1. Convert dates and filter from 2006 onwards (The Messi/Ronaldo Era)
     df['date'] = pd.to_datetime(df['date'])
-    modern_df = df[df['date'].dt.year >= 2006]
+    # ✅ FIX: Added .copy() to prevent SettingWithCopyWarning
+    modern_df = df[df['date'].dt.year >= 2006].copy()
     
-    # 2. Drop Friendly matches to ensure high competitive intensity
+    # 2. Drop Friendly matches
     modern_df = modern_df[modern_df['tournament'] != 'Friendly']
     
-    # 3. Drop any rows that might have missing data (Data Hygiene)
+    # 3. Drop rows with missing data
     clean_df = modern_df.dropna()
     
-    # 4. Show the first 5 matches to verify it worked
+    # 4. Verification
     print("\n--- First 5 Cleaned Matches ---")
     print(clean_df[['date', 'home_team', 'away_team', 'tournament']].head())
     
-    # 5. Output the final training count
     total_matches = len(clean_df)
     print(f"\nFinal cleaned matches loaded for training: {total_matches}")
     
