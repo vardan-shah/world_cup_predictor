@@ -15,7 +15,14 @@ def plot_model_brain():
     weights = model.coef_[0]
     features = X_train.columns
     
-    importance_df = pd.DataFrame({'Feature': features, 'Weight': weights})
+    # Readable labels attached to each row, so they stay correct after sorting
+    # (hard-coded tick labels silently mislabel bars if the order changes).
+    labels = {
+        'home_team_strength': 'Home Team Strength',
+        'away_team_strength': 'Away Team Strength',
+        'home_advantage': 'Home Advantage',
+    }
+    importance_df = pd.DataFrame({'Feature': [labels.get(f, f) for f in features], 'Weight': weights})
     importance_df = importance_df.sort_values(by='Weight', ascending=False)
     
     sns.set_theme(style="whitegrid")
@@ -25,7 +32,6 @@ def plot_model_brain():
     plt.title('What Drives a Match Outcome? (Logistic Regression Weights)', fontsize=16, fontweight='bold')
     plt.xlabel('Impact on Winning Probability', fontsize=12)
     plt.ylabel('')
-    ax.set_yticklabels(['Home Team Strength', 'Home Advantage', 'Away Team Strength'])
     
     plt.tight_layout()
     plt.savefig('model_brain.png', dpi=300)

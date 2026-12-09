@@ -1,5 +1,4 @@
 import pandas as pd
-from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score
 from data_loader import load_modern_international_data
@@ -7,6 +6,11 @@ import warnings
 
 # Suppress minor scikit-learn warnings
 warnings.filterwarnings("ignore", category=UserWarning)
+
+# Chronological split: train on everything before this date, test on
+# everything on or after it. A random split would let a 2008 test match
+# use team strengths computed from 2022 training matches (look-ahead bias).
+TEST_START = pd.Timestamp("2022-01-01")
 
 def get_model_data():
     df = load_modern_international_data()
@@ -17,13 +21,14 @@ def get_model_data():
     df['home_advantage'] = (~df['neutral']).astype(int)
     df = df.dropna()
     
-    X_raw = df[['home_team', 'away_team', 'home_advantage', 'home_team_win', 'away_team_win']]
-    y = df['home_team_win']
-    
-    # ✅ FIX: Split BEFORE calculating strength (Prevents Data Leakage)
-    X_train_raw, X_test_raw, y_train, y_test = train_test_split(
-        X_raw, y, test_size=0.2, random_state=42
-    )
+    df = df.sort_values('date')
+    cols = ['home_team', 'away_team', 'home_advantage', 'home_team_win', 'away_team_win']
+    train_mask = df['date'] < TEST_START
+
+    # Split by time BEFORE calculating strength, so neither the strength
+    # features nor the model ever see a match from the test period.
+    X_train_raw, X_test_raw = df.loc[train_mask, cols], df.loc[~train_mask, cols]
+    y_train, y_test = df.loc[train_mask, 'home_team_win'], df.loc[~train_mask, 'home_team_win']
     
     # Compute strength rates ONLY from training data
     home_win_rates = X_train_raw.groupby('home_team')['home_team_win'].mean()
@@ -72,7 +77,11 @@ def run_pipeline():
     # ✅ FIX: Accuracy is now printed!
     y_pred = model.predict(X_test)
     accuracy = accuracy_score(y_test, y_pred)
-    print(f"\n✅ Model Accuracy on Honest Test Set: {accuracy * 100:.2f}%")
+    baseline = max(y_test.mean(), 1 - y_test.mean())
+    print(f"\nTrain: {len(y_train)} matches before {TEST_START.date()} | "
+          f"Test: {len(y_test)} matches from {TEST_START.date()} on")
+    print(f"✅ Model Accuracy on Chronological Test Set: {accuracy * 100:.2f}%")
+    print(f"   Majority-class baseline (always pick the more common outcome): {baseline * 100:.2f}%")
     
     predict_match(model, "Argentina", "France", home_win_rates, away_win_rates, global_mean, neutral_venue=True)
     predict_match(model, "Brazil", "Bolivia", home_win_rates, away_win_rates, global_mean, neutral_venue=False)
